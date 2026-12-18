@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Automation | SkillBridge{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div class="eyebrow">AUTOMATION CENTER</div>
+    <h1>Automatic publishing.</h1>
+    <p>Connect permitted RSS/Atom feeds once. SkillBridge checks trusted feeds every six hours and publishes new entries automatically.</p>
+</div>
+<div class="metric-grid">
+    <div class="metric-card"><span>Enabled trusted feeds</span><b>{{ counts.sources }}</b></div>
+    <div class="metric-card"><span>Imported internships</span><b>{{ counts.internships }}</b></div>
+    <div class="metric-card"><span>Imported courses</span><b>{{ counts.courses }}</b></div>
+</div>
+<div class="admin-grid">
+    <form class="form-card" method="post">
+        <input type="hidden" name="action" value="add_source">
+        <div class="eyebrow">CONNECT A FEED</div><h2>Add source</h2>
+        <p class="muted">Use an RSS or Atom URL provided by the company, course provider or platform. Do not use feeds whose terms prohibit automated access.</p>
+        <label>Source name<input name="name" required placeholder="Example: Example Company Careers"></label>
+        <label>Content type<select name="kind"><option value="internship">Internships</option><option value="course">Courses</option></select></label>
+        <label>Feed URL<input name="feed_url" type="url" required placeholder="https://example.com/feed.xml"></label>
+        <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="trusted" required style="width:auto"> I confirm this is an official or permitted source and its entries may be automatically published.</label>
+        <button class="btn primary full" type="submit">Save feed source</button>
+    </form>
+    <div class="form-card">
+        <div class="eyebrow">SCHEDULE</div><h2>Six-hour sync</h2>
+        <p>When the Flask app is running, SkillBridge checks enabled trusted feeds every six hours.</p>
+        <p>New items are deduplicated by feed entry ID/link. Feed entries without a usable title and HTTP(S) link are ignored.</p>
+        <form method="post"><input type="hidden" name="action" value="sync_now"><button class="btn primary full" type="submit">Sync all feeds now</button></form>
+        <p class="muted" style="margin-top:12px">Automatic syncing stops when the server is shut down. For a live website, keep the app process running or deploy a separate scheduled worker.</p>
+    </div>
+</div>
+<section class="section">
+    <div class="eyebrow">CONNECTED SOURCES</div><h2>Feed sources ({{ sources|length }})</h2>
+    {% for source in sources %}
+    <article class="metric-card" style="margin:12px 0">
+        <h3>{{ source.name }} <span class="status">{{ source.kind|title }}</span></h3>
+        <p><a href="{{ source.feed_url }}" target="_blank" rel="noopener noreferrer">Open feed ↗</a></p>
+        <p>{{ 'Trusted — auto-publish enabled' if source.trusted else 'Not trusted — publishing disabled' }} · {{ 'Enabled' if source.enabled else 'Paused' }}</p>
+        <p class="muted">Last sync: {{ source.last_sync or 'Not yet synced' }} · {{ source.last_status or 'No result yet' }}</p>
+        <form method="post"><input type="hidden" name="action" value="toggle_source"><input type="hidden" name="source_id" value="{{ source.id }}"><button class="btn secondary" type="submit">{{ 'Pause feed' if source.enabled else 'Enable feed' }}</button></form>
+    </article>
+    {% else %}<p class="notice">No feed sources added yet. Add an official feed above to start automation.</p>{% endfor %}
+</section>
+<section class="section">
+    <div class="eyebrow">SYNC HISTORY</div><h2>Recent automation runs</h2>
+    {% for run in runs %}
+    <article class="metric-card" style="margin:10px 0"><b>{{ run.source_name or 'Feed' }} · {{ run.status }}</b><p>{{ run.message }}</p><p class="muted">{{ run.finished_at }} · Added {{ run.added }} · Duplicates {{ run.skipped }}</p></article>
+    {% else %}<p class="notice">No sync runs yet.</p>{% endfor %}
+</section>
+<p class="notice">Important: RSS/Atom feeds do not guarantee every listing is a genuine job or course. Only add sources you trust. Imported internship entries use the feed publisher as the company/source label; check the original listing before relying on it. Expired items are excluded when a deadline is available, but most feeds do not provide structured deadlines.</p>
+{% endblock %}

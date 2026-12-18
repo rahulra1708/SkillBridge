@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Admin | SkillBridge{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div class="eyebrow">PLATFORM MANAGEMENT</div>
+    <h1>Admin dashboard.</h1>
+    <p>Review internship submissions, publish verified opportunities and manage learning resources.</p>
+</div>
+<p><a class="btn secondary" href="{{ url_for('automation') }}">Open Automation Center →</a></p>
+
+<div class="metric-grid">
+    <div class="metric-card"><span>Students</span><b>{{ users }}</b></div>
+    <div class="metric-card"><span>Saved applications</span><b>{{ apps }}</b></div>
+    <div class="metric-card"><span>Internship listings</span><b>{{ listings }}</b></div>
+    <div class="metric-card"><span>Learning resources</span><b>{{ courses_count }}</b></div>
+</div>
+
+<div class="admin-grid">
+    <form class="form-card" method="post">
+        <input type="hidden" name="kind" value="internship">
+        <div class="eyebrow">OPPORTUNITY MANAGEMENT</div>
+        <h2>Add Internship</h2>
+        <p class="muted">New listings stay hidden until an admin verifies the official source.</p>
+
+        <label>Role Title<input name="title" required placeholder="Python Developer Intern"></label>
+        <label>Company<input name="company" required placeholder="Company name"></label>
+        <label>Domain<input name="domain" required placeholder="Web Development"></label>
+        <label>Location<input name="location" required placeholder="Bengaluru / Remote"></label>
+        <label>Work Mode
+            <select name="mode"><option>Remote</option><option>Hybrid</option><option>On-site</option></select>
+        </label>
+        <label>Stipend<input name="stipend" placeholder="Unpaid / ₹10,000 per month"></label>
+        <label>Duration<input name="duration" required placeholder="3 months"></label>
+        <label>Application Deadline<input type="date" name="deadline"></label>
+        <label>Eligibility<textarea name="eligibility" rows="3" placeholder="Who can apply?"></textarea></label>
+        <label>Required Skills<textarea name="required_skills" rows="3" placeholder="Python, SQL, communication..."></textarea></label>
+        <label>Selection Process<textarea name="selection_process" rows="3"></textarea></label>
+        <label>Description<textarea name="description" required rows="4"></textarea></label>
+        <label>Official Company Source<input name="official_source" type="url" required placeholder="https://company.com/careers"></label>
+        <label>Application URL<input name="apply_url" type="url" placeholder="https://company.com/apply"></label>
+        <button class="btn primary full" type="submit">Add for verification</button>
+    </form>
+
+    <div class="form-card">
+        <div class="eyebrow">LEARNING MANAGEMENT</div>
+        <h2>Add Learning Resource</h2>
+        <form method="post">
+            <input type="hidden" name="kind" value="course">
+            <label>Title<input name="title" required></label>
+            <label>Category<input name="category" required placeholder="Programming"></label>
+            <label>Level<input name="level" required placeholder="Beginner"></label>
+            <label>Duration<input name="duration" required placeholder="4 hours"></label>
+            <label>Description<textarea name="description" rows="3" required></textarea></label>
+            <label>Resource URL<input name="resource_url" type="url" required placeholder="https://..."></label>
+            <button class="btn primary full" type="submit">Add learning resource</button>
+        </form>
+    </div>
+</div>
+
+<section class="section">
+    <div class="eyebrow">ADMIN REVIEW QUEUE</div>
+    <h2>Pending internships ({{ pending_internships|length }})</h2>
+    {% for item in pending_internships %}
+    <article class="metric-card" style="margin:14px 0">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.company }} · {{ item.domain }} · {{ item.location }}</p>
+        <p><b>Official source:</b>
+            {% if item.official_source %}
+                <a href="{{ item.official_source }}" target="_blank" rel="noopener noreferrer">Open source ↗</a>
+            {% else %}
+                Not supplied yet — enter the employer's official careers/source URL to verify.
+            {% endif %}
+        </p>
+        {% if item.deadline %}<p><b>Deadline:</b> {{ item.deadline }}</p>{% endif %}
+        {% if item.eligibility %}<p><b>Eligibility:</b> {{ item.eligibility }}</p>{% endif %}
+        {% if item.required_skills %}<p><b>Skills:</b> {{ item.required_skills }}</p>{% endif %}
+        <form method="post" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+            <input type="hidden" name="kind" value="verify">
+            <input type="hidden" name="internship_id" value="{{ item.id }}">
+            <label style="flex:1;min-width:220px">Confirm official source
+                <input name="official_source" type="url" value="{{ item.official_source }}" placeholder="https://official-company-site..." required>
+            </label>
+            <button class="btn primary" type="submit">Verify & publish</button>
+        </form>
+        <form method="post" style="margin-top:10px">
+            <input type="hidden" name="kind" value="reject">
+            <input type="hidden" name="internship_id" value="{{ item.id }}">
+            <button class="btn secondary" type="submit">Reject listing</button>
+        </form>
+    </article>
+    {% else %}
+    <p class="notice">There are no pending internship submissions.</p>
+    {% endfor %}
+</section>
+
+<section class="section">
+    <div class="eyebrow">PUBLISHED OPPORTUNITIES</div>
+    <h2>Verified internships ({{ verified_internships|length }})</h2>
+    {% for item in verified_internships %}
+    <article class="metric-card" style="margin:14px 0">
+        <h3>{{ item.title }} — {{ item.company }}</h3>
+        <p><span class="status">{{ 'Open' if item.is_open else 'Closed' }}</span>
+            · Verified {{ item.last_verified or 'date unavailable' }}</p>
+        <p><a href="{{ item.official_source }}" target="_blank" rel="noopener noreferrer">Official source ↗</a></p>
+        <form method="post">
+            <input type="hidden" name="internship_id" value="{{ item.id }}">
+            {% if item.is_open %}
+                <input type="hidden" name="kind" value="close">
+                <button class="btn secondary" type="submit">Close listing</button>
+            {% else %}
+                <input type="hidden" name="kind" value="reopen">
+                <button class="btn primary" type="submit">Reopen listing</button>
+            {% endif %}
+        </form>
+    </article>
+    {% else %}
+    <p class="notice">No verified listings yet. Verify a pending listing to publish it.</p>
+    {% endfor %}
+</section>
+
+<section class="section">
+    <div class="eyebrow">REJECTED SUBMISSIONS</div>
+    <h2>Rejected internships ({{ rejected_internships|length }})</h2>
+    {% for item in rejected_internships %}
+        <p class="notice">{{ item.title }} — {{ item.company }}</p>
+    {% else %}
+        <p class="notice">No rejected submissions.</p>
+    {% endfor %}
+</section>
+<p class="notice">Demo admin credentials are listed in README.md. Change the default password and secret key before public deployment. Admin verification is a manual review step; it does not independently prove that an employer or vacancy is genuine.</p>
+{% endblock %}

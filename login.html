@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Log in | SkillBridge{% endblock %}
+{% block content %}
+
+<section class="auth-wrap">
+    <div class="auth-aside">
+        <div class="eyebrow">WELCOME BACK</div>
+        <h1>Your next opportunity is closer than you think.</h1>
+        <p>Pick up where you left off. Keep learning, exploring and moving forward.</p>
+    </div>
+
+    <form class="form-card" method="post">
+        <div class="eyebrow">STUDENT PORTAL</div>
+        <h2>Log in to SkillBridge</h2>
+        <p class="muted">Enter your account details below.</p>
+
+        <label>Email address</label>
+        <input type="email" name="email"
+               required placeholder="you@example.com">
+
+        <label>Password</label>
+        <input type="password" name="password"
+               required placeholder="Your password">
+
+        <button class="btn primary full" type="submit">
+            Log in
+        </button>
+
+        <p class="form-bottom">
+            New to SkillBridge?
+            <a href="{{ url_for('register') }}">Create an account</a>
+        </p>
+    </form>
+</section>
+
+{% endblock %}
